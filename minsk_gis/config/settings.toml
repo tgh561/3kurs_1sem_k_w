@@ -1,0 +1,18 @@
+[app]
+title = "Геоинформационная система Минска"
+city = "Минск"
+
+[geo]
+working_crs = "EPSG:32635"
+grid_cell_size_m = 250
+min_cell_coverage_ratio = 0.5
+max_restriction_overlap_ratio = 0.5
+study_area_buffer_km = 10
+
+[data]
+geopackage_path = "data/processed/minsk.gpkg"
+analysis_geopackage_path = "data/processed/analysis.gpkg"
+
+[osm]
+place_query = "Minsk, Belarus"
+user_agent = "MinskGISCourseProject/0.1.0"

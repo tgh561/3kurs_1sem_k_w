@@ -1,0 +1,48 @@
+@startuml
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Пользователь-\nаналитик" as User
+actor "Специалист по\nподготовке данных" as Admin
+
+rectangle "Геоинформационная система" {
+
+    usecase "Просмотреть карту\nМинска" as UC1
+
+    usecase "Просмотреть слои\nинфраструктуры" as UC2
+
+    usecase "Выбрать тип\nнового объекта" as UC3
+
+    usecase "Настроить критерии\nоценки" as UC4
+
+    usecase "Выполнить\nпространственный анализ" as UC5
+
+    usecase "Просмотреть рейтинг\nпотенциальных мест" as UC6
+
+    usecase "Изучить характеристики\nвыбранной ячейки" as UC7
+
+    usecase "Сравнить потенциальные\nместа размещения" as UC8
+
+    usecase "Подготовить и обновить\nгеографические данные" as UC9
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+User --> UC6
+User --> UC7
+User --> UC8
+
+Admin --> UC9
+
+UC5 ..> UC3 : <<include>>
+UC5 ..> UC4 : <<include>>
+UC6 ..> UC5 : <<extend>>
+UC7 ..> UC6 : <<extend>>
+UC8 ..> UC6 : <<extend>>
+
+@enduml

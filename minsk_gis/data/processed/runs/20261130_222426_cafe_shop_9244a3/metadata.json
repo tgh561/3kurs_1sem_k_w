@@ -1,0 +1,52 @@
+{
+    "run_id": "20261130_222426_cafe_shop_9244a3",
+    "created_at_utc": "2026-11-30T22:24:26.567366+00:00",
+    "category_key": "cafe_shop",
+    "category_name": "Кафе и магазины",
+    "analysis": {
+        "cells_count": 28696,
+        "best_cell": "x2077_y23904",
+        "best_score": 0.627542631862686,
+        "average_score": 0.3841654264013152,
+        "minimum_score": 0.25110126983514003,
+        "maximum_score": 0.627542631862686
+    },
+    "weights": {
+        "residential_density": 0.25,
+        "distance_to_similar": 0.35,
+        "distance_to_transport": 0.2,
+        "distance_to_road": 0.05,
+        "distance_to_related": 0.15
+    },
+    "settings": {
+        "city": "Минск",
+        "working_crs": "EPSG:32635",
+        "grid_cell_size_m": 250,
+        "study_area_buffer_km": 10,
+        "min_cell_coverage_ratio": 0.5,
+        "max_restriction_overlap_ratio": 0.5
+    },
+    "algorithm": {
+        "method": "Weighted Sum Model",
+        "normalization": "Min-Max",
+        "score_range": [
+            0,
+            1
+        ]
+    },
+    "source": {
+        "provider": "OpenStreetMap",
+        "license": "ODbL",
+        "attribution": "© OpenStreetMap contributors",
+        "geopackage": {
+            "file": "data/processed/minsk.gpkg",
+            "size_bytes": 39915520,
+            "modified_utc": "2026-11-30T21:38:18.751137+00:00"
+        }
+    },
+    "files": [
+        "results.csv",
+        "results.geojson",
+        "results.gpkg"
+    ]
+}

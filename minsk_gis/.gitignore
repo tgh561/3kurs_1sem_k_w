@@ -1,0 +1,25 @@
+```gitignore
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environment
+.venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Geographic data
+data/raw/*
+!data/raw/.gitkeep
+
+data/processed/*.gpkg
+
+# System
+.DS_Store

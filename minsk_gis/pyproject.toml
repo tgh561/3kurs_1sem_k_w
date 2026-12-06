@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "minsk-gis"
+version = "0.1.0"
+description = "Геоинформационная система выбора местоположения объектов городской инфраструктуры"
+readme = "README.md"
+requires-python = ">=3.11,<3.16"
+
+dependencies = [
+    "streamlit>=1.45",
+    "geopandas>=1.1",
+    "shapely>=2.1",
+    "pandas>=2.2",
+    "numpy>=2.0",
+    "pyogrio>=0.8",
+    "pyproj>=3.7",
+    "folium>=0.20",
+    "streamlit-folium>=0.28.1",
+    "osmnx>=2.0,<3.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"

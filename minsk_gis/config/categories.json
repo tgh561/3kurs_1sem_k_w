@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "criteria": {
+    "population_density": {
+      "name": "Плотность населения",
+      "description": "Оценка числа жителей на квадратный километр. Считается по типу жилья и площади здания, а не по числу контуров застройки",
+      "unit": "чел./км²",
+      "direction": "maximize"
+    },
+    "population_count": {
+      "name": "Численность населения",
+      "description": "Оценка числа жителей внутри ячейки с разделением домов, многоквартирных зданий и общежитий",
+      "unit": "чел.",
+      "direction": "maximize"
+    },
+    "unmet_demand": {
+      "name": "Неудовлетворённый спрос",
+      "description": "Численность жителей, не перекрытая ближайшими объектами той же категории. Близкие объекты снижают показатель сильнее, чем далёкие",
+      "unit": "усл. чел.",
+      "direction": "maximize"
+    },
+    "distance_to_similar": {
+      "name": "Удалённость от аналогичных объектов",
+      "description": "Расстояние до ближайшего существующего объекта той же категории",
+      "unit": "м",
+      "direction": "maximize"
+    },
+    "distance_to_transport": {
+      "name": "Расстояние до остановок транспорта",
+      "description": "Расстояние до ближайшей остановки общественного транспорта",
+      "unit": "м",
+      "direction": "minimize"
+    },
+    "distance_to_road": {
+      "name": "Расстояние до дорог",
+      "description": "Расстояние до ближайшего элемента дорожной сети",
+      "unit": "м",
+      "direction": "minimize"
+    },
+    "distance_to_related": {
+      "name": "Близость сопутствующей инфраструктуры",
+      "description": "Расстояние до объектов, связанных с назначением выбранной категории",
+      "unit": "м",
+      "direction": "minimize"
+    },
+    "distance_to_parking": {
+      "name": "Расстояние до парковок",
+      "description": "Расстояние до ближайшей парковочной территории",
+      "unit": "м",
+      "direction": "minimize"
+    }
+  },
+  "categories": {
+    "pharmacy": {
+      "name": "Аптеки",
+      "description": "Поиск мест, где много жителей и аптека нужна сильнее, чем в уже насыщенных кварталах",
+      "service_radius_m": 700,
+      "target_categories": ["pharmacy"],
+      "related_categories": ["clinic"],
+      "criteria_weights": {
+        "population_density": 0.20,
+        "population_count": 0.10,
+        "unmet_demand": 0.25,
+        "distance_to_similar": 0.15,
+        "distance_to_transport": 0.15,
+        "distance_to_related": 0.10,
+        "distance_to_road": 0.05
+      }
+    },
+    "school": {
+      "name": "Школы",
+      "description": "Поиск жилых территорий, слабо покрытых существующими школами",
+      "service_radius_m": 800,
+      "target_categories": ["school"],
+      "related_categories": [],
+      "criteria_weights": {
+        "population_density": 0.25,
+        "population_count": 0.15,
+        "unmet_demand": 0.25,
+        "distance_to_similar": 0.15,
+        "distance_to_transport": 0.12,
+        "distance_to_road": 0.08
+      }
+    },
+    "sports_ground": {
+      "name": "Спортивные площадки",
+      "description": "Поиск жилых мест рядом с парками и вдали от уже существующих площадок",
+      "service_radius_m": 700,
+      "target_categories": ["sports_ground"],
+      "related_categories": ["park"],
+      "criteria_weights": {
+        "population_density": 0.20,
+        "population_count": 0.10,
+        "unmet_demand": 0.22,
+        "distance_to_similar": 0.13,
+        "distance_to_transport": 0.10,
+        "distance_to_road": 0.05,
+        "distance_to_related": 0.20
+      }
+    },
+    "cafe_shop": {
+      "name": "Кафе и магазины",
+      "description": "Поиск мест для кафе и магазинов по числу жителей и насыщенности торговли рядом",
+      "service_radius_m": 400,
+      "target_categories": ["cafe", "shop"],
+      "related_categories": ["park"],
+      "criteria_weights": {
+        "population_density": 0.18,
+        "population_count": 0.12,
+        "unmet_demand": 0.25,
+        "distance_to_similar": 0.15,
+        "distance_to_transport": 0.12,
+        "distance_to_road": 0.08,
+        "distance_to_related": 0.10
+      }
+    },
+    "clinic": {
+      "name": "Поликлиники",
+      "description": "Поиск жилых территорий с недостатком медицинской помощи",
+      "service_radius_m": 1200,
+      "target_categories": ["clinic"],
+      "related_categories": ["pharmacy"],
+      "criteria_weights": {
+        "population_density": 0.22,
+        "population_count": 0.13,
+        "unmet_demand": 0.25,
+        "distance_to_similar": 0.12,
+        "distance_to_transport": 0.15,
+        "distance_to_related": 0.08,
+        "distance_to_road": 0.05
+      }
+    },
+    "ev_charging": {
+      "name": "Зарядные станции для электромобилей",
+      "description": "Поиск мест у дорог и парковок, где зарядка ещё не стоит рядом",
+      "service_radius_m": 1500,
+      "target_categories": ["ev_charging"],
+      "related_categories": ["parking"],
+      "criteria_weights": {
+        "population_density": 0.08,
+        "population_count": 0.07,
+        "unmet_demand": 0.15,
+        "distance_to_similar": 0.15,
+        "distance_to_transport": 0.05,
+        "distance_to_road": 0.20,
+        "distance_to_parking": 0.30
+      }
+    },
+    "coffee_machine": {
+      "name": "Кофейные автоматы",
+      "description": "Поиск точек для кофейных автоматов: короткий радиус, поток жителей и близость остановок и магазинов",
+      "service_radius_m": 300,
+      "target_categories": ["coffee_machine"],
+      "related_categories": ["shop"],
+      "criteria_weights": {
+        "population_density": 0.22,
+        "population_count": 0.18,
+        "unmet_demand": 0.28,
+        "distance_to_similar": 0.12,
+        "distance_to_transport": 0.12,
+        "distance_to_related": 0.08
+      }
+    }
+  }
+}

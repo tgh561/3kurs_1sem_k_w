@@ -1,0 +1,72 @@
+@startuml
+left to right direction
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "Пользователь" as User
+
+package "Пользовательский интерфейс" {
+
+    component "Интерфейс приложения" as UI
+
+    component "Картографическое\nпредставление" as Map
+
+    component "Настройка параметров\nанализа" as Settings
+
+    UI -- Map
+    UI -- Settings
+}
+
+package "Управление анализом" {
+
+    component "Модуль управления\nанализом" as Controller
+
+    component "Проверка и подготовка\nпараметров" as Validator
+}
+
+package "Вычислительные компоненты" {
+
+    component "Модуль пространственного\nанализа" as Spatial
+
+    component "Модуль многокритериальной\nоценки" as Scoring
+
+    component "Модуль формирования\nрезультатов" as Results
+
+    Spatial --> Scoring
+    Scoring --> Results
+}
+
+package "Хранение географических данных" {
+
+    component "Модуль доступа\nк данным" as DataAccess
+
+    database "Локальная база\nminsk_data.gpkg" as GeoData
+
+    DataAccess --> GeoData
+}
+
+package "Подготовка исходных данных" {
+
+    component "Модуль загрузки\nи обработки данных" as Importer
+
+    artifact "Исходные данные\nOpenStreetMap" as OSM
+
+    OSM --> Importer
+    Importer ..> GeoData : формирование\nнабора данных
+}
+
+User --> UI
+
+Settings --> Controller
+Map --> Controller : выбор ячейки\nи объектов
+
+UI --> Controller : запуск анализа
+
+Controller --> Validator
+Validator --> Spatial
+Spatial --> DataAccess
+Results --> UI : результаты анализа
+Results --> Map : данные для\nвизуализации
+
+@enduml
