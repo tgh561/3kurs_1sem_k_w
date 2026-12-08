@@ -1,0 +1,54 @@
+{
+    "run_id": "20261208_000401_pharmacy_b6476e",
+    "created_at_utc": "2026-12-08T00:04:01.713310+00:00",
+    "category_key": "pharmacy",
+    "category_name": "Аптеки",
+    "analysis": {
+        "cells_count": 28696,
+        "best_cell": "x2162_y23921",
+        "best_score": 0.8013770148602227,
+        "average_score": 0.22939462951763026,
+        "minimum_score": 0.14580821508173486,
+        "maximum_score": 0.8013770148602227
+    },
+    "weights": {
+        "population_density": 0.3,
+        "population_count": 0.1,
+        "unmet_demand": 0.2,
+        "distance_to_similar": 0.2,
+        "distance_to_transport": 0.05,
+        "distance_to_related": 0.1,
+        "distance_to_road": 0.05
+    },
+    "settings": {
+        "city": "Минск",
+        "working_crs": "EPSG:32635",
+        "grid_cell_size_m": 250,
+        "study_area_buffer_km": 10,
+        "min_cell_coverage_ratio": 0.5,
+        "max_restriction_overlap_ratio": 0.5
+    },
+    "algorithm": {
+        "method": "Weighted Sum Model",
+        "normalization": "Min-Max",
+        "score_range": [
+            0,
+            1
+        ]
+    },
+    "source": {
+        "provider": "OpenStreetMap",
+        "license": "ODbL",
+        "attribution": "© OpenStreetMap contributors",
+        "geopackage": {
+            "file": "data/processed/minsk.gpkg",
+            "size_bytes": 39915520,
+            "modified_utc": "2026-12-07T23:58:21.290506+00:00"
+        }
+    },
+    "files": [
+        "results.csv",
+        "results.geojson",
+        "results.gpkg"
+    ]
+}

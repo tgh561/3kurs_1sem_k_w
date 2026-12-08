@@ -1,5 +1,6 @@
 
 import math
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -10,8 +11,16 @@ from streamlit_folium import st_folium
 from minsk_gis.data.repository import read_layer
 from minsk_gis.domain.catalog import load_catalog
 from minsk_gis.services.analysis_service import run_project_analysis
+from minsk_gis.services.report import (
+    build_text_report,
+    format_duration,
+)
 from minsk_gis.settings import load_settings
-from minsk_gis.ui.map_view import create_results_map
+from minsk_gis.ui.map_view import (
+    MAX_DISPLAYED_CELLS,
+    create_results_map,
+    limit_results_for_map,
+)
 
 
 from minsk_gis.services.run_storage import (
@@ -74,6 +83,58 @@ def weights_are_equal(first: dict, second: dict) -> bool:
     )
 
 
+WEIGHT_STEP = 0.01
+
+
+def weight_key(category_key: str, criterion_key: str) -> str:
+    return f"weight_{category_key}_{criterion_key}"
+
+
+def previous_weight_key(category_key: str, criterion_key: str) -> str:
+    return f"previous_weight_{category_key}_{criterion_key}"
+
+
+def enforce_weight_limit(category_key: str, criterion_key: str) -> None:
+    """Не даёт поднять вес, если сумма весов уже достигла 1.0."""
+
+    profile = catalog.categories[category_key]
+
+    key = weight_key(category_key, criterion_key)
+
+    new_value = float(st.session_state[key])
+
+    previous_value = float(
+        st.session_state.get(previous_weight_key(
+            category_key,
+            criterion_key,
+        ), new_value)
+    )
+
+    # Уменьшать вес можно всегда.
+    if new_value <= previous_value + 1e-9:
+        return
+
+    other_total = math.fsum(
+        float(
+            st.session_state.get(
+                weight_key(category_key, other_key),
+                default_weight,
+            )
+        )
+        for other_key, default_weight in profile.criteria_weights.items()
+        if other_key != criterion_key
+    )
+
+    max_allowed = math.floor(
+        (1.0 - other_total) * 100 + 1e-6
+    ) / 100
+
+    max_allowed = max(0.0, max_allowed)
+
+    if new_value > max_allowed + 1e-9:
+        st.session_state[key] = max(previous_value, max_allowed)
+
+
 def main():
     st.title(settings["app"]["title"])
 
@@ -100,47 +161,73 @@ def main():
 
     st.caption(
         "Установите значимость каждого критерия. "
-        "Сумма всех весов должна составлять 100%."
+        "Шаг изменения веса — 1%. Сумма всех весов должна "
+        "составлять 100%: поднять вес сверх этого предела нельзя."
     )
 
     entered_weights = {}
 
-    with st.form(key=f"analysis_form_{category_key}"):
-        columns = st.columns(2)
+    columns = st.columns(2)
 
-        for index, (criterion_key, default_weight) in enumerate(
-            profile.criteria_weights.items()
-        ):
-            criterion = catalog.criteria[criterion_key]
+    for index, (criterion_key, default_weight) in enumerate(
+        profile.criteria_weights.items()
+    ):
+        criterion = catalog.criteria[criterion_key]
 
-            with columns[index % 2]:
-                weight = st.slider(
-                    label=criterion.name,
-                    min_value=0.0,
-                    max_value=1.0,
-                    value=float(default_weight),
-                    step=0.05,
-                    format="%.2f",
-                    help=(
-                        f"{criterion.description}. "
-                        f"Единица измерения: {criterion.unit}. "
-                        f"Вес по умолчанию: {default_weight:.2f}."
-                    ),
-                    key=f"weight_{category_key}_{criterion_key}",
-                )
+        slider_key = weight_key(category_key, criterion_key)
 
-                entered_weights[criterion_key] = weight
+        slider_options = {}
 
-        total_weight = math.fsum(entered_weights.values())
+        if slider_key not in st.session_state:
+            slider_options["value"] = float(default_weight)
 
-        submitted = st.form_submit_button(
-            "Запустить анализ",
-            type="primary",
-            width="stretch",
+        with columns[index % 2]:
+            st.slider(
+                label=criterion.name,
+                min_value=0.0,
+                max_value=1.0,
+                step=WEIGHT_STEP,
+                format="%.2f",
+                help=(
+                    f"{criterion.description}. "
+                    f"Единица измерения: {criterion.unit}. "
+                    f"Вес по умолчанию: {default_weight:.2f}."
+                ),
+                key=slider_key,
+                on_change=enforce_weight_limit,
+                args=(category_key, criterion_key),
+                **slider_options,
+            )
+
+        entered_weights[criterion_key] = float(
+            st.session_state[weight_key(category_key, criterion_key)]
+        )
+
+    total_weight = math.fsum(entered_weights.values())
+
+    submitted = st.button(
+        "Запустить анализ",
+        type="primary",
+        width="stretch",
+    )
+
+    # Запоминаем значения для следующего шага ползунка.
+    for criterion_key in profile.criteria_weights:
+        st.session_state[previous_weight_key(
+            category_key,
+            criterion_key,
+        )] = float(
+            st.session_state[weight_key(category_key, criterion_key)]
         )
 
     if submitted:
-        st.session_state.pop("analysis_result", None)
+        for stale_key in (
+            "analysis_result",
+            "analysis_run_dir",
+            "analysis_run_id",
+            "analysis_duration_seconds",
+        ):
+            st.session_state.pop(stale_key, None)
 
         if not math.isclose(
             total_weight,
@@ -158,14 +245,24 @@ def main():
                 with st.spinner(
                     "Выполняется пространственный анализ..."
                 ):
+                    started_at = time.perf_counter()
+
                     result = run_project_analysis(
                         project_root=PROJECT_ROOT,
                         category_key=category_key,
                         weights_override=entered_weights,
                     )
+
+                    duration_seconds = time.perf_counter() - started_at
+
                     st.session_state["analysis_result"] = result
                     st.session_state["analysis_category"] = category_key
-                    st.session_state["analysis_weights"] = entered_weights.copy()
+                    st.session_state["analysis_weights"] = (
+                        entered_weights.copy()
+                    )
+                    st.session_state["analysis_duration_seconds"] = (
+                        duration_seconds
+                    )
 
                     try:
                         run_info = save_analysis_run(
@@ -175,6 +272,7 @@ def main():
                             category_name=profile.name,
                             weights=entered_weights,
                             settings=settings,
+                            duration_seconds=duration_seconds,
                         )
 
                         st.session_state["analysis_run_dir"] = str(
@@ -189,15 +287,12 @@ def main():
                         st.warning(
                             "Анализ выполнен, но не удалось создать архив: "
                             f"{storage_error}"
-                        )                    
+                        )
 
-                st.session_state["analysis_result"] = result
-                st.session_state["analysis_category"] = category_key
-                st.session_state["analysis_weights"] = (
-                    entered_weights.copy()
+                st.success(
+                    "Анализ успешно завершён за "
+                    f"{format_duration(duration_seconds)}."
                 )
-
-                st.success("Анализ успешно завершён.")
 
             except Exception as error:
                 st.error(
@@ -255,7 +350,7 @@ def main():
 
     average_score = float(result["score"].mean())
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4, col5 = st.columns(5)
 
     with col1:
         st.metric(
@@ -281,12 +376,36 @@ def main():
             f"{average_score:.3f}",
         )
 
-    # Выбор ячейки для подробного просмотра.
-    cell_ids = result["cell_id"].tolist()
+    with col5:
+        st.metric(
+            "Время выполнения",
+            format_duration(
+                st.session_state.get("analysis_duration_seconds")
+            ),
+        )
 
-    score_lookup = result.set_index("cell_id")["score"].to_dict()
+    # Выбор ячейки для подробного просмотра.
+    # В списке только ячейки, которые действительно показаны на карте,
+    # а не весь многотысячный набор проанализированных ячеек.
+    visible_results = limit_results_for_map(result)
+
+    cell_ids = visible_results["cell_id"].tolist()
+
+    score_lookup = visible_results.set_index(
+        "cell_id"
+    )["score"].to_dict()
 
     st.markdown("### Выбор ячейки")
+
+    st.caption(
+        f"Доступны {len(cell_ids)} лучших ячеек из {len(result)} "
+        f"проанализированных — те же, что показаны на карте."
+    )
+
+    selected_cell_key = f"selected_cell_{category_key}"
+
+    if st.session_state.get(selected_cell_key) not in cell_ids:
+        st.session_state[selected_cell_key] = cell_ids[0]
 
     selected_cell_id = st.selectbox(
         "Выберите ячейку территории",
@@ -295,6 +414,7 @@ def main():
         format_func=lambda cell_id: (
             f"{cell_id} — оценка {score_lookup[cell_id]:.3f}"
         ),
+        key=selected_cell_key,
     )
 
     st.markdown("### Тематическая карта")
@@ -311,14 +431,15 @@ def main():
 
         map_object, shown_facilities, total_facilities = (
             create_results_map(
-                results=result,
+                results=visible_results,
                 boundary=boundary,
                 study_area=study_area,
                 facilities=facilities,
                 profile=profile,
                 selected_cell_id=selected_cell_id,
-                            )
-                        )
+                max_cells=MAX_DISPLAYED_CELLS,
+            )
+        )
 
         st_folium(
             map_object,
@@ -399,11 +520,21 @@ def main():
         "Выберите не более пяти ячеек для сравнения их характеристик."
     )
 
+    comparison_key = f"comparison_cells_{category_key}"
+
+    if comparison_key in st.session_state:
+        st.session_state[comparison_key] = [
+            cell_id
+            for cell_id in st.session_state[comparison_key]
+            if cell_id in cell_ids
+        ][:5]
+
     comparison_ids = st.multiselect(
         "Ячейки для сравнения",
         options=cell_ids,
         default=cell_ids[:3],
         max_selections=5,
+        key=comparison_key,
     )
 
     if comparison_ids:
@@ -536,6 +667,42 @@ def main():
         )
 
     # --------------------------------------------------
+    # Текстовый отчёт
+    # --------------------------------------------------
+
+    st.divider()
+
+    st.subheader("Отчёт")
+
+    report_text = build_text_report(
+        result=result,
+        category_name=profile.name,
+        category_key=category_key,
+        weights=current_weights,
+        catalog=catalog,
+        duration_seconds=st.session_state.get(
+            "analysis_duration_seconds"
+        ),
+    )
+
+    report_run_id = st.session_state.get(
+        "analysis_run_id",
+        category_key,
+    )
+
+    st.download_button(
+        "Скачать отчёт TXT",
+        data=report_text.encode("utf-8-sig"),
+        file_name=f"report_{report_run_id}.txt",
+        mime="text/plain",
+        width="stretch",
+        on_click="ignore",
+    )
+
+    with st.expander("Предпросмотр отчёта"):
+        st.text(report_text)
+
+    # --------------------------------------------------
     # История запусков
     # --------------------------------------------------
 
@@ -557,6 +724,9 @@ def main():
                 "Максимальная оценка": round(
                     analysis["maximum_score"],
                     4,
+                ),
+                "Время выполнения": format_duration(
+                    analysis.get("duration_seconds")
                 ),
                 "ID": item["run_id"],
             })

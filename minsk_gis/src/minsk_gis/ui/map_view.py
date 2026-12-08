@@ -23,6 +23,20 @@ FACILITY_NAMES = {
 
 MAX_VISIBLE_FACILITIES = 3000
 
+# На мелкой сетке всего города десятки тысяч полигонов
+# делают карту нечитаемой. Показываем только лучшие ячейки.
+MAX_DISPLAYED_CELLS = 800
+
+
+def limit_results_for_map(
+    results: gpd.GeoDataFrame,
+    max_cells: int = MAX_DISPLAYED_CELLS,
+) -> gpd.GeoDataFrame:
+    if len(results) <= max_cells:
+        return results
+
+    return results.head(max_cells)
+
 
 def create_results_map(
     results: gpd.GeoDataFrame,
@@ -31,7 +45,7 @@ def create_results_map(
     facilities: gpd.GeoDataFrame,
     profile: CategoryProfile,
     selected_cell_id: str | None = None,
-    max_cells: int = 800,
+    max_cells: int = MAX_DISPLAYED_CELLS,
 ):
     if results.empty:
         raise ValueError("Нет результатов для отображения.")
@@ -44,20 +58,18 @@ def create_results_map(
 
     # На мелкой сетке всего города десятки тысяч полигонов
     # делают карту нечитаемой. Показываем лучшие ячейки и выбранную.
-    displayed = results
-    if len(results) > max_cells:
-        displayed = results.head(max_cells)
+    displayed = limit_results_for_map(results, max_cells)
 
-        if (
-            selected_cell_id is not None
-            and selected_cell_id not in set(displayed["cell_id"])
-        ):
-            extra = results[results["cell_id"] == selected_cell_id]
-            displayed = gpd.GeoDataFrame(
-                pd.concat([displayed, extra], ignore_index=True),
-                geometry="geometry",
-                crs=results.crs,
-            )
+    if (
+        selected_cell_id is not None
+        and selected_cell_id not in set(displayed["cell_id"])
+    ):
+        extra = results[results["cell_id"] == selected_cell_id]
+        displayed = gpd.GeoDataFrame(
+            pd.concat([displayed, extra], ignore_index=True),
+            geometry="geometry",
+            crs=results.crs,
+        )
 
     # Переводим геометрию в географические координаты.
     results_wgs = displayed.to_crs("EPSG:4326")

@@ -29,6 +29,7 @@ def save_analysis_run(
     category_name: str,
     weights: dict[str, float],
     settings: dict,
+    duration_seconds: float | None = None,
 ) -> dict:
     if result.empty:
         raise ValueError("Нельзя сохранить пустой результат.")
@@ -146,6 +147,11 @@ def save_analysis_run(
                 "average_score": float(result["score"].mean()),
                 "minimum_score": float(result["score"].min()),
                 "maximum_score": float(result["score"].max()),
+                "duration_seconds": (
+                    round(float(duration_seconds), 3)
+                    if duration_seconds is not None
+                    else None
+                ),
             },
 
             "weights": {
